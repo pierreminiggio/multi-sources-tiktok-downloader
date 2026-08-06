@@ -140,7 +140,8 @@ class MultiSourcesTiktokDownloader
             $this->snapTikApiRepo->repo,
             'get-video-file.yml',
             refreshTime: 65,
-            inputs: ['link' => $videoToPostUrl]
+            inputs: ['link' => $videoToPostUrl],
+            deleteAfterDownloading: true
         );
 
         if (! $artifacts) {
@@ -167,7 +168,8 @@ class MultiSourcesTiktokDownloader
             $this->snapTikApiRepo->repo,
             'get-link.yml',
             refreshTime: 50,
-            inputs: ['link' => $videoToPostUrl]
+            inputs: ['link' => $videoToPostUrl],
+            deleteAfterDownloading: true
         );
 
         if (! $artifacts) {

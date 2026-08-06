@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8fee8afe73ccc4641f7984b679c35b44",
+    "content-hash": "159846950205d905f1b4df18668203cd",
     "packages": [
         {
             "name": "pierreminiggio/are-files-the-same",
@@ -191,6 +191,43 @@
             "time": "2022-05-29T20:05:52+00:00"
         },
         {
+            "name": "pierreminiggio/github-action-run-deleter",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/pierreminiggio/php-github-action-run-deleter.git",
+                "reference": "30cfcba833c386175902d151f11b641df53dbc52"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/pierreminiggio/php-github-action-run-deleter/zipball/30cfcba833c386175902d151f11b641df53dbc52",
+                "reference": "30cfcba833c386175902d151f11b641df53dbc52",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=7.4.0",
+                "pierreminiggio/github-user-agent": "^2.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "PierreMiniggio\\GithubActionRunDeleter\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "authors": [
+                {
+                    "name": "Pierre MINIGGIO",
+                    "email": "pierre@miniggiodev.fr"
+                }
+            ],
+            "support": {
+                "issues": "https://github.com/pierreminiggio/php-github-action-run-deleter/issues",
+                "source": "https://github.com/pierreminiggio/php-github-action-run-deleter/tree/1.0.0"
+            },
+            "time": "2026-06-20T08:55:18+00:00"
+        },
+        {
             "name": "pierreminiggio/github-action-run-detailer",
             "version": "2.0.0",
             "source": {
@@ -230,23 +267,24 @@
         },
         {
             "name": "pierreminiggio/github-action-run-starter-and-artifact-downloader",
-            "version": "2.0.0",
+            "version": "4.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/pierreminiggio/php-github-action-run-starter-and-artifact-downloader.git",
-                "reference": "86e044d76339457f3fce57a1c223aa5ef42103e2"
+                "reference": "bcd0857a61aa79d7c8c2670c38759c22c2fd8b01"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/pierreminiggio/php-github-action-run-starter-and-artifact-downloader/zipball/86e044d76339457f3fce57a1c223aa5ef42103e2",
-                "reference": "86e044d76339457f3fce57a1c223aa5ef42103e2",
+                "url": "https://api.github.com/repos/pierreminiggio/php-github-action-run-starter-and-artifact-downloader/zipball/bcd0857a61aa79d7c8c2670c38759c22c2fd8b01",
+                "reference": "bcd0857a61aa79d7c8c2670c38759c22c2fd8b01",
                 "shasum": ""
             },
             "require": {
-                "php": ">=7.4.0",
+                "php": ">=8.0.0",
                 "pierreminiggio/github-action-artifact-downloader": "^2.0",
                 "pierreminiggio/github-action-run-artifacts-lister": "^2.0",
                 "pierreminiggio/github-action-run-creator": "^2.0",
+                "pierreminiggio/github-action-run-deleter": "^1.0",
                 "pierreminiggio/github-action-run-detailer": "^2.0",
                 "pierreminiggio/github-action-runs-lister": "^4.0"
             },
@@ -269,9 +307,9 @@
             ],
             "support": {
                 "issues": "https://github.com/pierreminiggio/php-github-action-run-starter-and-artifact-downloader/issues",
-                "source": "https://github.com/pierreminiggio/php-github-action-run-starter-and-artifact-downloader/tree/2.0.0"
+                "source": "https://github.com/pierreminiggio/php-github-action-run-starter-and-artifact-downloader/tree/4.0.0"
             },
-            "time": "2022-05-29T20:18:24+00:00"
+            "time": "2026-08-02T14:07:40+00:00"
         },
         {
             "name": "pierreminiggio/github-action-runs-lister",

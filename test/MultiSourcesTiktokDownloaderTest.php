@@ -7,7 +7,6 @@ use PHPUnit\Framework\TestCase;
 use PierreMiniggio\MultiSourcesTiktokDownloader\MultiSourcesTiktokDownloader;
 use PierreMiniggio\TikTokDownloader\Downloader;
 use PierreMiniggio\TikTokDownloader\DownloadFailedException;
-use ReflectionMethod;
 use TypeError;
 
 class MultiSourcesTiktokDownloaderTest extends TestCase
@@ -207,12 +206,17 @@ class MultiSourcesTiktokDownloaderTest extends TestCase
 
     public function testSnapTikFailsCleanlyWithoutARepository(): void
     {
-        $downloader = $this->downloader([]);
-        $snapTik = new ReflectionMethod($downloader, 'trySnapTikApp');
+        // Subclass instead of reflection: invoking a protected method through ReflectionMethod fails before PHP 8.1
+        $downloader = new class (new Downloader(), null, [], $this->cacheFolder) extends MultiSourcesTiktokDownloader {
+            public function snapTik(string $url, string $file): void
+            {
+                $this->trySnapTikApp($url, $file);
+            }
+        };
 
         $this->expectException(Exception::class);
         $this->expectExceptionMessage('No SnapTik repository configured');
 
-        $snapTik->invoke($downloader, self::URL, $this->cacheFolder . DIRECTORY_SEPARATOR . 'x.mp4');
+        $downloader->snapTik(self::URL, $this->cacheFolder . DIRECTORY_SEPARATOR . 'x.mp4');
     }
 }

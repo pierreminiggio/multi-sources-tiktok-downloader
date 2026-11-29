@@ -7,7 +7,7 @@ use PierreMiniggio\AreFilesTheSame\AreFilesTheSame;
 use PierreMiniggio\GithubActionRunStarterAndArtifactDownloader\GithubActionRunStarterAndArtifactDownloader;
 use PierreMiniggio\GithubActionRunStarterAndArtifactDownloader\GithubActionRunStarterAndArtifactDownloaderFactory;
 use PierreMiniggio\TikTokDownloader\Downloader;
-use PierreMiniggio\TikTokDownloader\DownloadFailedException;
+use Throwable;
 
 class MultiSourcesTiktokDownloader
 {
@@ -16,14 +16,30 @@ class MultiSourcesTiktokDownloader
     private GithubActionRunStarterAndArtifactDownloader $githubActionRunStarterAndArtifactDownloader;
     private ?Repository $snapTikApiRepo;
 
+    /** @var callable[] Sources to try in order, each one is called with the TikTok url and the file to write the video to */
+    private array $sources;
+
+    /**
+     * @param callable[]|null $sources Defaults to tikwm, then godownloader.com, then SnapTik
+     */
     public function __construct(
         private Downloader $bashDownloader,
-        ?Repository $snapTikApiRepo = null
+        ?Repository $snapTikApiRepo = null,
+        ?array $sources = null,
+        ?string $cacheFolder = null
     )
     {
-        $this->cacheFolder = __DIR__ . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . 'cache' . DIRECTORY_SEPARATOR;
+        $this->cacheFolder = rtrim(
+            $cacheFolder ?? __DIR__ . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . 'cache',
+            '/\\'
+        ) . DIRECTORY_SEPARATOR;
         $this->githubActionRunStarterAndArtifactDownloader = (new GithubActionRunStarterAndArtifactDownloaderFactory())->make();
         $this->snapTikApiRepo = $snapTikApiRepo;
+        $this->sources = $sources ?? [
+            'tikwm' => fn (string $url, string $file) => $this->bashDownloader->downloadWithoutWatermark($url, $file),
+            'godownloader' => fn (string $url, string $file) => $this->tryGoDownloaderDotCom($url, $file, 3),
+            'snaptik' => fn (string $url, string $file) => $this->trySnapTikApp($url, $file),
+        ];
     }
 
     /**
@@ -33,35 +49,58 @@ class MultiSourcesTiktokDownloader
     {
         $cacheFolder = $this->cacheFolder;
 
-        if (! file_exists($cacheFolder)) {
-            mkdir($cacheFolder);
+        if (! is_dir($cacheFolder)) {
+            mkdir($cacheFolder, 0777, true);
         }
 
         $videoFile = $cacheFolder . str_replace(['+','/','='], ['-','_',''], base64_encode($tikTokUrl)) . '.mp4';
 
         if (file_exists($videoFile)) {
-            return $videoFile;
+            if ($this->isUsableVideo($videoFile)) {
+                return $videoFile;
+            }
+
+            unlink($videoFile);
         }
 
-        try {
-            $this->bashDownloader->downloadWithoutWatermark($tikTokUrl, $videoFile);
-        } catch (DownloadFailedException) {
+        $errors = [];
+
+        foreach ($this->sources as $name => $source) {
+            $label = is_string($name) ? $name : 'source ' . $name;
+
             try {
-                $this->tryGoDownloaderDotCom($tikTokUrl, $videoFile, 3);
-            } catch (Exception) {
-                try {
-                    $this->trySnapTikApp($tikTokUrl, $videoFile);
-                } catch (Exception) {
-                    throw new Exception('Download failed');
-                }
+                $source($tikTokUrl, $videoFile);
+            } catch (Throwable $e) {
+                $errors[] = $label . ': ' . $e->getMessage();
+            }
+
+            if ($this->isUsableVideo($videoFile)) {
+                return $videoFile;
+            }
+
+            if (file_exists($videoFile)) {
+                // An empty file, an error page... A source must never leave that behind
+                unlink($videoFile);
+                $errors[] = $label . ': not a video';
             }
         }
 
-        if (file_exists($videoFile)) {
-            return $videoFile;
+        throw new Exception('Download failed' . ($errors ? ': ' . implode(' | ', $errors) : ''));
+    }
+
+    /**
+     * Only checks that the file starts like an MP4 (an "ftyp" or similar box after the size),
+     * which is enough to tell videos from empty files and HTML error pages.
+     */
+    private function isUsableVideo(string $file): bool
+    {
+        if (! is_file($file) || filesize($file) < 12) {
+            return false;
         }
 
-        throw new Exception('Download failed');
+        $header = (string) file_get_contents($file, false, null, 0, 12);
+
+        return in_array(substr($header, 4, 4), ['ftyp', 'moov', 'mdat', 'free', 'wide', 'skip'], true);
     }
 
     public static function buildSelf(?Repository $snapTikApiRepo = null): self
@@ -133,6 +172,10 @@ class MultiSourcesTiktokDownloader
      */
     protected function trySnapTikApp(string $videoToPostUrl, string $videoFile): void
     {
+        if ($this->snapTikApiRepo === null) {
+            throw new Exception('No SnapTik repository configured');
+        }
+
         // Try downloading the file directly
         $artifacts = $this->githubActionRunStarterAndArtifactDownloader->runActionAndGetArtifacts(
             $this->snapTikApiRepo->token,
